@@ -1,6 +1,6 @@
 from io import BytesIO
 import streamlit as st
-st.set-page_config(page_title="Aristrocate . legal Document Analyser & Drafter", layout="wide",)
+st.set_page_config(page_title="Aristocrat · Legal Document Analyzer & Drafter", layout="wide")
 from docx import Document
 
 from ocr_extractor import extract_document_text
