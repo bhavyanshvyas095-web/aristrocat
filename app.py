@@ -1,6 +1,5 @@
 from io import BytesIO
 import streamlit as st
-st.set_page_config(page_title="Aristocrat · Legal Document Analyzer & Drafter", layout="wide")
 from docx import Document
 
 from ocr_extractor import extract_document_text
@@ -23,57 +22,203 @@ def build_docx_bytes(draft_text: str) -> bytes:
 st.set_page_config(
     page_title="Aristocrat — Offline Legal Analyzer & Drafter",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
-st.title("Aristocrat — Legal Document Analyzer & Auto-Drafter")
-st.caption("100% Local & Offline • No API • No LLM • Camera, Upload, Paste & Draft")
+st.markdown(
+    """
+<style>
+    header[data-testid="stHeader"] {
+        background: #0B1120 !important;
+        visibility: visible !important;
+    }
+    .stApp {
+        background: #0B1120;
+        color: #E2E8F0;
+    }
+    section[data-testid="stSidebar"] {
+        background: #0F172A;
+        border-right: 1px solid #1E293B;
+    }
+    .block-container {
+        padding-top: 2.2rem;
+        max-width: 1320px;
+    }
+    .aristocrat-hero {
+        background: linear-gradient(135deg, #111827 0%, #1E293B 100%);
+        border: 1px solid #334155;
+        border-left: 4px solid #D4AF37;
+        border-radius: 12px;
+        padding: 20px 26px;
+        margin-bottom: 18px;
+    }
+    .aristocrat-title {
+        font-family: Georgia, "Times New Roman", serif;
+        color: #F8FAFC;
+        font-size: 1.95rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        margin: 0;
+    }
+    .aristocrat-gold {
+        color: #D4AF37;
+    }
+    .aristocrat-sub {
+        color: #94A3B8;
+        font-size: 0.92rem;
+        margin: 6px 0 0 0;
+    }
+    .suite-card {
+        background: #111827;
+        border: 1px solid #1E293B;
+        border-left: 3px solid #D4AF37;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+    }
+    .suite-label {
+        font-family: Georgia, "Times New Roman", serif;
+        color: #94A3B8;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        margin-bottom: 4px;
+    }
+    .suite-value {
+        font-family: Georgia, "Times New Roman", serif;
+        color: #F8FAFC;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+    .suite-panel {
+        background: #111827;
+        border: 1px solid #1E293B;
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin-bottom: 14px;
+    }
+    button[data-baseweb="tab"] {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 600;
+        color: #94A3B8;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #D4AF37 !important;
+    }
+    .stButton > button, .stDownloadButton > button {
+        background: #D4AF37 !important;
+        color: #0B1120 !important;
+        font-weight: 700 !important;
+        border: none !important;
+        border-radius: 8px !important;
+        padding: 0.55rem 1.1rem !important;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        background: #E5C158 !important;
+    }
+    textarea, .stTextInput input {
+        background-color: #0F172A !important;
+        color: #F8FAFC !important;
+        border: 1px solid #334155 !important;
+        border-radius: 8px !important;
+    }
+</style>
+""",
+    unsafe_allow_html=True,
+)
 
+st.markdown(
+    """
+<div class="aristocrat-hero">
+    <p class="aristocrat-title">ARISTOCRAT <span class="aristocrat-gold">SUITE</span></p>
+    <p class="aristocrat-sub">Offline Legal Document Analyzer &amp; Auto-Drafter &bull; 100% Local &bull; Zero API &bull; Zero LLM</p>
+</div>
+""",
+    unsafe_allow_html=True,
+)
+
+# Sidebar Input
 st.sidebar.header("1. Document Input")
 pasted_text = st.sidebar.text_area(
     "Paste legal text here",
     height=140,
-    placeholder="यहाँ notice, agreement, FIR/summons या legal text paste करें...",
+    placeholder="Paste notice, agreement, FIR/summons, or legal text here...",
 )
-
 uploaded_file = st.sidebar.file_uploader(
     "Upload Image / PDF / DOCX / TXT",
     type=["png", "jpg", "jpeg", "webp", "bmp", "tiff", "pdf", "docx", "txt"],
 )
+camera_photo = st.sidebar.camera_input("Capture Legal Document")
+run_btn = st.sidebar.button("Analyze Document", use_container_width=True)
 
-camera_photo = st.sidebar.camera_input("Or capture via Camera")
+st.sidebar.divider()
+st.sidebar.caption("Local Engine Active • Camera, Upload & Offline OCR Ready")
 
-run_btn = st.sidebar.button("Analyze Document", type="primary", use_container_width=True)
+# Extract Text
+extracted_text = ""
+if camera_photo is not None:
+    extracted_text = extract_document_text(camera_photo)
+elif uploaded_file is not None:
+    extracted_text = extract_document_text(uploaded_file)
+elif pasted_text and pasted_text.strip():
+    extracted_text = pasted_text.strip()
 
-if "extracted_text" not in st.session_state:
-    st.session_state.extracted_text = ""
-
-if run_btn:
-    with st.spinner("Extracting & analyzing locally..."):
-        text = extract_document_text(
-            uploaded_file=uploaded_file,
-            camera_photo=camera_photo,
-            pasted_text=pasted_text,
-        )
-        st.session_state.extracted_text = text
-
-extracted_text = st.session_state.extracted_text
-
-if not extracted_text.strip():
-    st.info(
-        "Sidebar से text paste करें, image/PDF/DOCX upload करें, या camera से photo लें—और **Analyze Document** पर click करें।"
+if not extracted_text:
+    st.markdown(
+        """
+<div class="suite-panel">
+    <div class="suite-label">Ready for Review</div>
+    <div>Upload a legal file, capture with camera, or paste document text in the sidebar to run domain classification, risk analysis, and drafting.</div>
+</div>
+""",
+        unsafe_allow_html=True,
     )
     st.stop()
 
+# Core Pipeline
 domain_info = classify_domain(extracted_text)
-details = extract_key_details(extracted_text)
-conseq_info = analyze_consequences(extracted_text, domain=domain_info["primary_domain"])
+primary_domain = (
+    domain_info.get("primary_domain", str(domain_info))
+    if isinstance(domain_info, dict)
+    else str(domain_info)
+)
+key_details = extract_key_details(extracted_text)
+conseq_info = analyze_consequences(extracted_text, domain=primary_domain)
 
+if isinstance(conseq_info, dict):
+    risk_level = conseq_info.get("overall_level", "Moderate")
+    risk_score = conseq_info.get("risk_score", 0)
+    disclaimer = conseq_info.get("disclaimer", "Offline rule-based analysis; verify with counsel.")
+    deadlines = conseq_info.get("deadlines", [])
+    risks = conseq_info.get("risks", conseq_info.get("findings", []))
+else:
+    risk_level = "Review"
+    risk_score = 0
+    disclaimer = "Offline rule-based analysis; verify with counsel."
+    deadlines = []
+    risks = [conseq_info]
+
+word_count = len(extracted_text.split())
+
+# Top KPI Cards
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("Detected Domain", domain_info["primary_domain"])
-m2.metric("Risk Level", conseq_info["overall_level"])
-m3.metric("Risk Score", f"{conseq_info['risk_score']}/100")
-m4.metric("Word Count", len(extracted_text.split()))
+for col, label, val in [
+    (m1, "Detected Domain", primary_domain),
+    (m2, "Risk Level", risk_level),
+    (m3, "Risk Score", f"{risk_score}/100"),
+    (m4, "Word Count", str(word_count)),
+]:
+    col.markdown(
+        f"""
+<div class="suite-card">
+    <div class="suite-label">{label}</div>
+    <div class="suite-value">{val}</div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
 
+# 4 Tabs
 tab1, tab2, tab3, tab4 = st.tabs([
     "Legal Consequences & Risks",
     "Extracted Entities & Clauses",
@@ -82,102 +227,61 @@ tab1, tab2, tab3, tab4 = st.tabs([
 ])
 
 with tab1:
-    st.caption(conseq_info["disclaimer"])
-
-    if conseq_info["deadlines"]:
+    st.caption(disclaimer)
+    if deadlines:
         st.subheader("Detected Timelines / Deadlines")
-        for d in conseq_info["deadlines"]:
-            st.write(f"- {d}")
+        for item in deadlines:
+            st.markdown(f"- {item}")
 
-    st.subheader("Consequence & Risk Breakdown")
-    if not conseq_info["findings"]:
-        st.success("High-risk consequence keywords auto-detect नहीं हुए।")
-    else:
-        for item in conseq_info["findings"]:
-            with st.expander(f"[{item['risk']}] {item['category']}"):
-                st.write(f"**Potential Consequence:** {item['consequence']}")
-                st.write(f"**Suggested Action:** {item['action']}")
-                st.write("**Matched Sentences:**")
-                for cl in item["clauses"]:
-                    st.write(f"- {cl}")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.markdown('<div class="suite-panel"><div class="suite-label">Summary</div>', unsafe_allow_html=True)
+        st.write(conseq_info.get("summary", "No summary available.") if isinstance(conseq_info, dict) else conseq_info)
+        st.markdown("</div>", unsafe_allow_html=True)
+    with c2:
+        st.markdown('<div class="suite-panel"><div class="suite-label">Key Risks</div>', unsafe_allow_html=True)
+        st.write(risks)
+        st.markdown("</div>", unsafe_allow_html=True)
+    with c3:
+        st.markdown('<div class="suite-panel"><div class="suite-label">Recommended Actions</div>', unsafe_allow_html=True)
+        actions = conseq_info.get("actions", conseq_info.get("recommendations", [])) if isinstance(conseq_info, dict) else []
+        st.write(actions or "Review clauses and deadlines manually.")
+        st.markdown("</div>", unsafe_allow_html=True)
 
 with tab2:
-    c1, c2 = st.columns(2)
-    with c1:
-        st.subheader("Dates")
-        st.write(details["dates"] or "None detected")
-
-        st.subheader("Amounts")
-        st.write(details["amounts"] or "None detected")
-
-    with c2:
-        st.subheader("Sections / Provisions")
-        st.write(details["sections"] or "None detected")
-
-        st.subheader("Reference / Case / Notice Nos.")
-        st.write(details["ref_numbers"] or "None detected")
+    st.markdown('<div class="suite-panel"><div class="suite-label">Entities & Clauses</div>', unsafe_allow_html=True)
+    if isinstance(key_details, dict):
+        st.json(key_details)
+    else:
+        st.write(key_details)
+    st.markdown("</div>", unsafe_allow_html=True)
 
 with tab3:
-    st.subheader("Generate Legal Draft (Rule-Based Template)")
-    draft_type = st.selectbox(
-        "Select Draft Type",
-        [
-            "Reply to Legal Notice",
-            "Bail / Police Notice Response (Criminal)",
-            "Contract Breach / Termination / Counter-Draft",
-            "General Legal Submission / Note",
-        ],
+    draft_instructions = st.text_area(
+        "Drafting Instructions / Context",
+        height=110,
+        placeholder="Specify response type, tone, party names, or reliefs to include...",
     )
-
-    col_a, col_b = st.columns(2)
-    with col_a:
-        party_one = st.text_input("Party 1 / Applicant / Client Name")
-        ref_no = st.text_input(
-            "Reference / Case / Notice No.",
-            value=details["ref_numbers"][0] if details["ref_numbers"] else "",
+    if st.button("Generate Legal Draft", key="gen_draft_btn") or run_btn:
+        draft_text = generate_legal_draft(
+            extracted_text=extracted_text,
+            domain=primary_domain,
+            key_details=key_details,
+            instructions=draft_instructions,
         )
-    with col_b:
-        party_two = st.text_input("Party 2 / Opposite Party / Authority")
-        date_ref = st.text_input(
-            "Document / Incident Date",
-            value=details["dates"][0] if details["dates"] else "",
+        st.session_state["aristocrat_draft"] = draft_text
+
+    draft_text = st.session_state.get("aristocrat_draft", "")
+    edited_draft = st.text_area("Draft Preview", value=draft_text, height=340)
+    if edited_draft.strip():
+        st.download_button(
+            label="Download Draft (.DOCX)",
+            data=build_docx_bytes(edited_draft),
+            file_name="aristocrat_legal_draft.docx",
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         )
-
-    default_points = "\n".join(
-        f"- {f['category']}: {f['action']}" for f in conseq_info["findings"][:4]
-    )
-    facts_or_points = st.text_area(
-        "Key Facts / Clauses / Relief Points",
-        value=default_points,
-        height=130,
-    )
-
-    draft_output = generate_legal_draft(
-        draft_type=draft_type,
-        party_one=party_one,
-        party_two=party_two,
-        ref_no=ref_no,
-        date_ref=date_ref,
-        facts_or_points=facts_or_points,
-        domain=domain_info["primary_domain"],
-    )
-
-    st.text_area("Generated Draft", value=draft_output, height=320)
-
-    st.download_button(
-        label="Download Draft (.txt)",
-        data=draft_output.encode("utf-8"),
-        file_name="aristocrat_legal_draft.txt",
-        mime="text/plain",
-        use_container_width=True,
-    )
-    st.download_button(
-        label="Download Draft (.docx)",
-        data=build_docx_bytes(draft_output),
-        file_name="aristocrat_legal_draft.docx",
-        mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        use_container_width=True,
-    )
 
 with tab4:
-    st.text_area("Extracted Text", value=extracted_text, height=400)
+    st.markdown('<div class="suite-panel"><div class="suite-label">Raw Extracted Text</div>', unsafe_allow_html=True)
+    st.text_area("Extracted Text", value=extracted_text, height=380, label_visibility="collapsed")
+    st.markdown("</div>", unsafe_allow_html=True)
